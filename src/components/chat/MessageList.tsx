@@ -10,6 +10,43 @@ interface MessageListProps {
   isLoading?: boolean;
 }
 
+function basename(path?: string): string {
+  if (!path) return "";
+  const parts = path.split("/").filter(Boolean);
+  return parts[parts.length - 1] ?? "";
+}
+
+function formatToolLabel(tool: { toolName: string; args?: any }): string {
+  const args = tool.args ?? {};
+  const file = basename(args.path);
+  const suffix = file ? ` ${file}` : "";
+
+  if (tool.toolName === "str_replace_editor") {
+    switch (args.command) {
+      case "create":
+        return `Creating${suffix}`;
+      case "str_replace":
+      case "insert":
+        return `Editing${suffix}`;
+      case "view":
+        return `Reading${suffix}`;
+      default:
+        return `Editing${suffix}`;
+    }
+  }
+
+  if (tool.toolName === "file_manager") {
+    if (args.command === "rename") {
+      const to = basename(args.new_path);
+      return to ? `Renaming ${file} → ${to}` : `Renaming${suffix}`;
+    }
+    if (args.command === "delete") return `Deleting${suffix}`;
+    return `Managing files${suffix}`;
+  }
+
+  return tool.toolName;
+}
+
 export function MessageList({ messages, isLoading }: MessageListProps) {
   if (messages.length === 0) {
     return (
@@ -76,17 +113,18 @@ export function MessageList({ messages, isLoading }: MessageListProps) {
                             );
                           case "tool-invocation":
                             const tool = part.toolInvocation;
+                            const label = formatToolLabel(tool);
                             return (
-                              <div key={partIndex} className="inline-flex items-center gap-2 mt-2 px-3 py-1.5 bg-neutral-50 rounded-lg text-xs font-mono border border-neutral-200">
+                              <div key={partIndex} className="inline-flex items-center gap-2 mt-2 px-3 py-1.5 bg-neutral-50 rounded-lg text-xs border border-neutral-200">
                                 {tool.state === "result" && tool.result ? (
                                   <>
                                     <div className="w-2 h-2 rounded-full bg-emerald-500"></div>
-                                    <span className="text-neutral-700">{tool.toolName}</span>
+                                    <span className="text-neutral-700">{label}</span>
                                   </>
                                 ) : (
                                   <>
                                     <Loader2 className="w-3 h-3 animate-spin text-blue-600" />
-                                    <span className="text-neutral-700">{tool.toolName}</span>
+                                    <span className="text-neutral-700">{label}</span>
                                   </>
                                 )}
                               </div>
